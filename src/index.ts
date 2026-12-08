@@ -1,0 +1,241 @@
+import { cos, sin } from "./maths.js";
+
+const WALL = 9;
+
+/**
+ * CANVAS_WIDTH is extremely important as it's used for the DDA algorithm for raycasting
+ * not just for defining the width of the window
+ */
+const CANVAS_WIDTH = 640;
+
+/**
+ * Nobody gives a fuck about CANVAS_HEIGHT
+ * 4:3 aspect ratio
+ */
+const CANVAS_HEIGHT = (CANVAS_WIDTH / 4) * 3;
+
+const canvasDimensions: Vec2 = {
+	x: CANVAS_WIDTH,
+	y: CANVAS_HEIGHT,
+}
+
+const map: number[][] = [
+	[9, 9, 9, 9],
+	[9, 0, 0, 9],
+	[9, 0, 0, 9],
+	[9, 9, 9, 9],
+];
+
+type Vec2 = {
+	x: number,
+	y: number,
+}
+
+let deltaTime = 0;
+// let canvas: HTMLCanvasElement;
+let context: CanvasRenderingContext2D;
+
+class Player {
+	public ROTATION_SPEED: number = 3.14;
+	public MOVEMENT_SPEED: number = 3.14;
+
+	public position: Vec2 = {x: 2, y: 2}
+	public direction: Vec2 = {x: -1, y: 0}
+	public camera: Vec2 = {x: 0, y: 0.66}
+
+	public forward(active: boolean = false): void {
+		console.log(`
+			pressing forward
+		`)
+		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
+
+		const addX = stepDistance * this.direction.x;
+		this.position.x += addX;
+
+		const addY = stepDistance * this.direction.y;
+		this.position.y += addY;
+	}
+
+	public left(active: boolean = false): void {
+		console.log(`
+			pressing left
+		`);
+		const rotationAngle = (this.ROTATION_SPEED * deltaTime);
+
+		const cosine = cos(rotationAngle);
+		const sine = sin(rotationAngle);
+
+		const dirx = this.direction.x.valueOf();
+		const diry = this.direction.y.valueOf();
+		const camx = this.camera.x.valueOf();
+		const camy = this.camera.y.valueOf();
+		
+		this.direction.x = dirx * cosine - diry * sine;
+		this.direction.y = dirx * sine + diry * cosine;
+		
+		this.camera.x = camx * cosine - camy * sine;
+		this.camera.y = camx * sine + camy * cosine;
+
+	}
+
+	public back(active: boolean = false): void {
+		console.log(`
+			pressing back
+		`)
+		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
+
+		const subX = stepDistance * this.direction.x;
+		this.position.x -= subX;
+
+		const subY = stepDistance * this.direction.y;
+		this.position.y -= subY;
+	}
+
+	public right(active: boolean = false): void {
+		console.log(`
+			pressing right
+		`);
+		const rotationAngle = -(this.ROTATION_SPEED * deltaTime);
+
+		const cosine = cos(rotationAngle);
+		const sine = sin(rotationAngle);
+
+		const dirx = this.direction.x.valueOf();
+		const diry = this.direction.y.valueOf();
+		const camx = this.camera.x.valueOf();
+		const camy = this.camera.y.valueOf();
+		
+		this.direction.x = dirx * cosine - diry * sine;
+		this.direction.y = dirx * sine + diry * cosine;
+
+		this.camera.x = camx * cosine - camy * sine;
+		this.camera.y = camx * sine + camy * cosine;
+	}
+}
+
+const player = new Player;
+let lastTick = performance.now();
+
+const tick = (timestamp: DOMHighResTimeStamp) => {
+	deltaTime = (timestamp - lastTick) / 1000;
+
+	context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+	// DDA
+	const mapStartX = Math.floor(player.position.x);
+	const mapStartY = Math.floor(player.position.y);
+	
+	for (let iteration = 0; iteration < CANVAS_WIDTH; iteration++) {
+		let mapX = mapStartX;
+		let mapY = mapStartY;
+
+		let cameraX = 2 * iteration / CANVAS_WIDTH - 1;
+		let rayDirX = player.direction.x + (player.camera.x * cameraX);
+		let rayDirY = player.direction.y + (player.camera.y * cameraX);
+
+		const deltaDistX = (0 !== rayDirX) ? Math.abs(1 / rayDirX) : Infinity;
+		const deltaDistY = (0 !== rayDirY) ? Math.abs(1 / rayDirY) : Infinity;
+
+
+		let sideDistX;
+		let sideDistY;
+		let stepX;
+		let stepY;
+
+		if (rayDirX < 0) {
+			// left
+			stepX = -1;
+			sideDistX = (player.position.x - mapX) * deltaDistX;
+		} else {
+			// right
+			stepX = 1;
+			sideDistX = (mapX + 1 - player.position.x) * deltaDistX;
+		}
+
+		
+		if (rayDirY < 0) {
+			// up
+			stepY = -1;
+			sideDistY = (player.position.y - mapY) * deltaDistY;
+
+		} else {
+			// down
+			stepY = 1;
+			sideDistY = (mapY + 1 - player.position.y) * deltaDistY;
+		}
+
+
+
+		let hit = false;
+		let side = 0;
+
+		while (!hit) {
+			if (sideDistX < sideDistY) {
+				sideDistX += deltaDistX;
+				mapX += stepX;
+				side = 0;
+			}
+			else if (sideDistY <= sideDistX) {
+				sideDistY += deltaDistY;
+				mapY += stepY;
+				side = 1;
+			}
+
+			if (map[mapY][mapX] > 0) {
+				hit = true;
+			}
+		}
+
+		let wallDistance;
+		// side is only 1 or 0
+		if (0 === side) {
+			wallDistance = sideDistX - deltaDistX;
+		} else {
+			wallDistance = sideDistY - deltaDistY;
+		}
+
+		const lineHeight = Math.floor(CANVAS_HEIGHT / wallDistance);
+		const drawStart = Math.max((-lineHeight / 2 + CANVAS_HEIGHT / 2), 0);
+		const drawEnd = Math.min((lineHeight / 2 + CANVAS_HEIGHT / 2), (CANVAS_HEIGHT - 1));
+
+		context.fillStyle = '#FF00FF';
+		context.fillRect(iteration, drawStart, 1, drawEnd - drawStart);
+	}
+
+	lastTick = timestamp;
+	requestAnimationFrame(tick);
+}
+
+document.onreadystatechange = () => {
+	if ('complete' !== document.readyState) {
+		return;
+	} 
+	let canvas = document.getElementById('game') as HTMLCanvasElement;
+	canvas.width = CANVAS_WIDTH;
+	canvas.height = CANVAS_HEIGHT;
+	context = canvas.getContext('2d') as CanvasRenderingContext2D;
+
+	requestAnimationFrame(tick);
+
+	addEventListener('keydown', (event: KeyboardEvent) => {
+		switch (event.key) {
+			case 'w': 
+				player.forward(true);
+				break;
+			case 'a': 
+				player.left(true);
+				break;
+			case 's': 
+				player.back(true);
+				break;
+			case 'd': 
+				player.right(true);
+				break;
+			default:
+				break;
+		}
+	});
+
+	addEventListener('keyup', (event: KeyboardEvent) => { /* keyup */ });
+};
+
