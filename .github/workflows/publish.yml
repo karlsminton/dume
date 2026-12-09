@@ -33,12 +33,12 @@ jobs:
               run: npm ci && npm run build
 
             - name: Make Directory & Copy
-              run: mkdir publish && cp dist/index.js publish/ && cp index.html publish/
+              run: cp index.html dist/
             
             - name: Upload Artifact
               uses: actions/upload-pages-artifact@v4
               with:
-                path: './publish'
+                path: './dist'
             
             - name: Pulish
               uses: actions/deploy-pages@v5
