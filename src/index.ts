@@ -1,5 +1,6 @@
 import { cos, sin } from "./maths.js";
 
+const FLOOR = 0;
 const WALL = 9;
 
 /**
@@ -47,10 +48,17 @@ class Player {
 		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
 
 		const addX = stepDistance * this.direction.x;
-		this.position.x += addX;
+		const newX = this.position.x + addX;
 
 		const addY = stepDistance * this.direction.y;
-		this.position.y += addY;
+		const newY = this.position.y + addY;
+
+		if (FLOOR === map[Math.floor(this.position.y)][Math.floor(newX)]) {
+			this.position.x = newX;
+		}
+		if (FLOOR === map[Math.floor(newY)][Math.floor(player.position.x)]) {
+			this.position.y = newY;
+		}
 	}
 
 	public left(active: boolean = false): void {
@@ -75,10 +83,17 @@ class Player {
 		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
 
 		const subX = stepDistance * this.direction.x;
-		this.position.x -= subX;
+		const newX = this.position.x - subX;
 
 		const subY = stepDistance * this.direction.y;
-		this.position.y -= subY;
+		const newY = this.position.y - subY;
+
+		if (FLOOR === map[Math.floor(this.position.y)][Math.floor(newX)]) {
+			this.position.x = newX;
+		}
+		if (FLOOR === map[Math.floor(newY)][Math.floor(player.position.x)]) {
+			this.position.y = newY;
+		}
 	}
 
 	public right(active: boolean = false): void {
