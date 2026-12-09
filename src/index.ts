@@ -44,9 +44,6 @@ class Player {
 	public camera: Vec2 = {x: 0, y: 0.66}
 
 	public forward(active: boolean = false): void {
-		console.log(`
-			pressing forward
-		`)
 		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
 
 		const addX = stepDistance * this.direction.x;
@@ -57,9 +54,6 @@ class Player {
 	}
 
 	public left(active: boolean = false): void {
-		console.log(`
-			pressing left
-		`);
 		const rotationAngle = (this.ROTATION_SPEED * deltaTime);
 
 		const cosine = cos(rotationAngle);
@@ -75,13 +69,9 @@ class Player {
 		
 		this.camera.x = camx * cosine - camy * sine;
 		this.camera.y = camx * sine + camy * cosine;
-
 	}
 
 	public back(active: boolean = false): void {
-		console.log(`
-			pressing back
-		`)
 		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
 
 		const subX = stepDistance * this.direction.x;
@@ -92,9 +82,6 @@ class Player {
 	}
 
 	public right(active: boolean = false): void {
-		console.log(`
-			pressing right
-		`);
 		const rotationAngle = -(this.ROTATION_SPEED * deltaTime);
 
 		const cosine = cos(rotationAngle);
@@ -120,6 +107,8 @@ const tick = (timestamp: DOMHighResTimeStamp) => {
 	deltaTime = (timestamp - lastTick) / 1000;
 
 	context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+	context.fillStyle = '#cdcdff'
+	context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
 	// DDA
 	const mapStartX = Math.floor(player.position.x);
@@ -151,7 +140,6 @@ const tick = (timestamp: DOMHighResTimeStamp) => {
 			stepX = 1;
 			sideDistX = (mapX + 1 - player.position.x) * deltaDistX;
 		}
-
 		
 		if (rayDirY < 0) {
 			// up
@@ -163,8 +151,6 @@ const tick = (timestamp: DOMHighResTimeStamp) => {
 			stepY = 1;
 			sideDistY = (mapY + 1 - player.position.y) * deltaDistY;
 		}
-
-
 
 		let hit = false;
 		let side = 0;
