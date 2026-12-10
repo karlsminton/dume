@@ -21,10 +21,14 @@ const canvasDimensions: Vec2 = {
 }
 
 const map: number[][] = [
-	[9, 9, 9, 9],
-	[9, 0, 0, 9],
-	[9, 0, 0, 9],
-	[9, 9, 9, 9],
+	[9, 9, 9, 9, 9, 9, 9, 9],
+	[9, 0, 0, 0, 0, 0, 0, 9],
+	[9, 0, 9, 0, 0, 0, 0, 9],
+	[9, 0, 0, 0, 0, 0, 0, 9],
+	[9, 0, 0, 0, 0, 0, 0, 9],
+	[9, 0, 0, 0, 0, 9, 0, 9],
+	[9, 0, 0, 0, 0, 0, 0, 9],
+	[9, 9, 9, 9, 9, 9, 9, 9],
 ];
 
 type Vec2 = {
@@ -40,7 +44,7 @@ class Player {
 	public ROTATION_SPEED: number = 3.14;
 	public MOVEMENT_SPEED: number = 3.14;
 
-	public position: Vec2 = {x: 2, y: 2}
+	public position: Vec2 = {x: 1, y: 1}
 	public direction: Vec2 = {x: -1, y: 0}
 	public camera: Vec2 = {x: 0, y: 0.66}
 
