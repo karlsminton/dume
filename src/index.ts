@@ -37,7 +37,6 @@ type Vec2 = {
 }
 
 let deltaTime = 0;
-// let canvas: HTMLCanvasElement;
 let context: CanvasRenderingContext2D;
 
 class Player {
@@ -48,7 +47,28 @@ class Player {
 	public direction: Vec2 = {x: -1, y: 0}
 	public camera: Vec2 = {x: 0, y: 0.66}
 
-	public forward(active: boolean = false): void {
+	private isMovingForward: boolean = false;
+	private isMovingBackward: boolean = false;
+	private isMovingLeft: boolean = false;
+	private isMovingRight: boolean = false;
+
+	public moveForward(active: boolean): void {
+		this.isMovingForward = active;
+	}
+
+	public moveBackward(active: boolean): void {
+		this.isMovingBackward = active;
+	}
+
+	public moveLeft(active: boolean): void {
+		this.isMovingLeft = active;
+	}
+
+	public moveRight(active: boolean): void {
+		this.isMovingRight = active;
+	}
+
+	private forward(): void {
 		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
 
 		const addX = stepDistance * this.direction.x;
@@ -65,7 +85,24 @@ class Player {
 		}
 	}
 
-	public left(active: boolean = false): void {
+	private back(): void {
+		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
+
+		const subX = stepDistance * this.direction.x;
+		const newX = this.position.x - subX;
+
+		const subY = stepDistance * this.direction.y;
+		const newY = this.position.y - subY;
+
+		if (FLOOR === map[Math.floor(this.position.y)][Math.floor(newX)]) {
+			this.position.x = newX;
+		}
+		if (FLOOR === map[Math.floor(newY)][Math.floor(player.position.x)]) {
+			this.position.y = newY;
+		}
+	}
+
+	private left(): void {
 		const rotationAngle = (this.ROTATION_SPEED * deltaTime);
 
 		const cosine = cos(rotationAngle);
@@ -83,24 +120,7 @@ class Player {
 		this.camera.y = camx * sine + camy * cosine;
 	}
 
-	public back(active: boolean = false): void {
-		const stepDistance = deltaTime * this.MOVEMENT_SPEED;
-
-		const subX = stepDistance * this.direction.x;
-		const newX = this.position.x - subX;
-
-		const subY = stepDistance * this.direction.y;
-		const newY = this.position.y - subY;
-
-		if (FLOOR === map[Math.floor(this.position.y)][Math.floor(newX)]) {
-			this.position.x = newX;
-		}
-		if (FLOOR === map[Math.floor(newY)][Math.floor(player.position.x)]) {
-			this.position.y = newY;
-		}
-	}
-
-	public right(active: boolean = false): void {
+	private right(): void {
 		const rotationAngle = -(this.ROTATION_SPEED * deltaTime);
 
 		const cosine = cos(rotationAngle);
@@ -117,6 +137,24 @@ class Player {
 		this.camera.x = camx * cosine - camy * sine;
 		this.camera.y = camx * sine + camy * cosine;
 	}
+
+	public tick(): void {
+		if (this.isMovingForward) {
+			this.forward();
+		}
+
+		if (this.isMovingBackward) {
+			this.back();
+		}
+
+		if (this.isMovingLeft) {
+			this.left();
+		}
+
+		if (this.isMovingRight) {
+			this.right();
+		}
+	}
 }
 
 const player = new Player;
@@ -125,6 +163,10 @@ let lastTick = performance.now();
 const tick = (timestamp: DOMHighResTimeStamp) => {
 	deltaTime = (timestamp - lastTick) / 1000;
 
+	// Update
+	player.tick();
+
+	// Render
 	context.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 	context.fillStyle = '#cdcdff'
 	context.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -223,24 +265,39 @@ document.onreadystatechange = () => {
 	requestAnimationFrame(tick);
 
 	addEventListener('keydown', (event: KeyboardEvent) => {
-		switch (event.key) {
-			case 'w': 
-				player.forward(true);
-				break;
-			case 'a': 
-				player.left(true);
-				break;
-			case 's': 
-				player.back(true);
-				break;
-			case 'd': 
-				player.right(true);
-				break;
-			default:
-				break;
+		if ('w' === event.key) {
+			player.moveForward(true);
+		}
+
+		if ('a' === event.key) {
+			player.moveLeft(true);
+		}
+
+		if ('s' === event.key) {
+			player.moveBackward(true);
+		}
+
+		if ('d' === event.key) {
+			player.moveRight(true);
 		}
 	});
 
-	addEventListener('keyup', (event: KeyboardEvent) => { /* keyup */ });
+	addEventListener('keyup', (event: KeyboardEvent) => {
+		 if ('w' === event.key) {
+			player.moveForward(false);
+		}
+
+		if ('a' === event.key) {
+			player.moveLeft(false);
+		}
+
+		if ('s' === event.key) {
+			player.moveBackward(false);
+		}
+
+		if ('d' === event.key) {
+			player.moveRight(false);
+		} 
+	});
 };
 
